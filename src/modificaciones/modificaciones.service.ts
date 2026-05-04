@@ -11,7 +11,8 @@ import { differenceInDays, addDays } from 'date-fns';
 
 interface RequestUser {
   cedula: string;
-  rol: RolUsuario;
+  rol: RolUsuario; // Mantener para compatibilidad
+  roles?: RolUsuario[]; // Nuevos roles múltiples
 }
 
 /**
@@ -118,13 +119,13 @@ export class ModificacionesService {
    */
   async create(createModificacionDto: CreateModificacionDto, user: RequestUser): Promise<ModificacionResponseDto> {
     // Verificar permiso de creación
-    PermissionUtils.verificarPermisoCreacion(user.rol);
+    PermissionUtils.verificarPermisoCreacion(PermissionUtils.resolveEffectiveRoles(user));
 
     // Verificar acceso al contrato
     await PermissionUtils.verificarAccesoContratoById(
       createModificacionDto.contratoId,
       user.cedula,
-      user.rol,
+      PermissionUtils.resolveEffectiveRoles(user),
       this.contratoRepository
     );
 
@@ -202,7 +203,7 @@ export class ModificacionesService {
    */
   async findAll(user: RequestUser): Promise<ModificacionResponseDto[]> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(user.rol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles(user));
 
     if (user.rol === RolUsuario.ADMIN) {
       const modificaciones = await this.modificacionRepository.find({
@@ -230,7 +231,7 @@ export class ModificacionesService {
    */
   async findOne(id: number, user: RequestUser): Promise<ModificacionResponseDto> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(user.rol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles(user));
 
     const modificacion = await this.modificacionRepository.findOne({
       where: { id },
@@ -242,7 +243,7 @@ export class ModificacionesService {
     }
 
     // Verificar acceso al contrato
-    if (!PermissionUtils.verificarAccesoContrato(user.cedula, user.rol, modificacion.contrato)) {
+    if (!PermissionUtils.verificarAccesoContrato(user.cedula, PermissionUtils.resolveEffectiveRoles(user), modificacion.contrato)) {
       throw new ForbiddenException('No tiene acceso a esta modificación');
     }
 
@@ -254,7 +255,7 @@ export class ModificacionesService {
    */
   async update(id: number, updateModificacionDto: Partial<CreateModificacionDto>, user: RequestUser): Promise<ModificacionResponseDto> {
     // Verificar permiso de actualización
-    PermissionUtils.verificarPermisoActualizacion(user.rol);
+    PermissionUtils.verificarPermisoActualizacion(PermissionUtils.resolveEffectiveRoles(user));
 
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
@@ -271,7 +272,7 @@ export class ModificacionesService {
       }
 
       // Verificar acceso al contrato
-      if (!PermissionUtils.verificarAccesoContrato(user.cedula, user.rol, modificacion.contrato)) {
+      if (!PermissionUtils.verificarAccesoContrato(user.cedula, PermissionUtils.resolveEffectiveRoles(user), modificacion.contrato)) {
         throw new ForbiddenException('No tiene acceso a esta modificación');
       }
 
@@ -393,7 +394,7 @@ export class ModificacionesService {
     await PermissionUtils.verificarAccesoContratoById(
       contratoId,
       user.cedula,
-      user.rol,
+      PermissionUtils.resolveEffectiveRoles(user),
       this.contratoRepository
     );
 

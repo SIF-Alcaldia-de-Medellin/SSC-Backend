@@ -20,8 +20,8 @@ export class ContratosService {
   /**
    * Verifica si el usuario es administrador
    */
-  private verificarAdmin(usuarioRol: RolUsuario, operacion: string): void {
-    if (usuarioRol !== RolUsuario.ADMIN) {
+  private verificarAdmin(usuarioRoles: RolUsuario[], operacion: string): void {
+    if (!usuarioRoles.includes(RolUsuario.ADMIN)) {
       throw new ForbiddenException(`Solo los administradores pueden ${operacion} contratos`);
     }
   }
@@ -45,14 +45,14 @@ export class ContratosService {
    * Crea un nuevo contrato
    * 
    * @param createContratoDto - Datos del contrato a crear
-   * @param usuarioRol - Rol del usuario que crea el contrato
+   * @param usuarioRoles - Roles del usuario que crea el contrato
    * @returns El contrato creado
    * @throws ForbiddenException si el usuario no tiene permiso para crear un contrato
    * @throws ConflictException si el número de contrato ya existe
    */
-  async create(createContratoDto: CreateContratoDto, usuarioRol: RolUsuario): Promise<ContratoResponseDto> {
+  async create(createContratoDto: CreateContratoDto, usuarioRoles: RolUsuario[]): Promise<ContratoResponseDto> {
     // Solo los administradores pueden crear contratos
-    this.verificarAdmin(usuarioRol, 'crear');
+    this.verificarAdmin(usuarioRoles, 'crear');
 
     const existingContrato = await this.contratoRepository.findOne({
       where: { numeroContrato: createContratoDto.numeroContrato }
@@ -68,17 +68,17 @@ export class ContratosService {
   }
 
   /**
-   * Obtiene todos los contratos según el rol del usuario
+   * Obtiene todos los contratos según los roles del usuario
    * 
    * @param usuarioCedula - Cédula del usuario
-   * @param usuarioRol - Rol del usuario
+   * @param usuarioRoles - Roles del usuario
    * @returns Lista de contratos. Si es ADMIN retorna todos, si es SUPERVISOR solo sus contratos asignados
    */
-  async findAll(usuarioCedula: string, usuarioRol: RolUsuario): Promise<ContratoResponseDto[]> {
+  async findAll(usuarioCedula: string, usuarioRoles: RolUsuario[]): Promise<ContratoResponseDto[]> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(usuarioRoles);
 
-    if (usuarioRol === RolUsuario.ADMIN) {
+    if (usuarioRoles.includes(RolUsuario.ADMIN)) {
       const contratos = await this.contratoRepository.find({
         relations: ['supervisor']
       });
@@ -98,14 +98,14 @@ export class ContratosService {
    * 
    * @param id - ID del contrato
    * @param usuarioCedula - Cédula del usuario
-   * @param usuarioRol - Rol del usuario
+   * @param usuarioRoles - Roles del usuario
    * @returns El contrato encontrado
    * @throws NotFoundException si el contrato no existe
    * @throws ForbiddenException si el usuario no tiene acceso al contrato
    */
-  async findOne(id: number, usuarioCedula: string, usuarioRol: RolUsuario): Promise<ContratoResponseDto> {
+  async findOne(id: number, usuarioCedula: string, usuarioRoles: RolUsuario[]): Promise<ContratoResponseDto> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(usuarioRoles);
 
     const contrato = await this.contratoRepository.findOne({
       where: { id },
@@ -117,7 +117,7 @@ export class ContratosService {
     }
 
     // Verificar acceso al contrato
-    if (!PermissionUtils.verificarAccesoContrato(usuarioCedula, usuarioRol, contrato)) {
+    if (!PermissionUtils.verificarAccesoContrato(usuarioCedula, usuarioRoles, contrato)) {
       throw new ForbiddenException('No tienes acceso a este contrato');
     }
 
@@ -127,7 +127,7 @@ export class ContratosService {
   /**
    * Obtiene un contrato por su ID sin convertirlo a DTO
    */
-  private async findOneEntity(id: number, usuarioCedula: string, usuarioRol: RolUsuario): Promise<Contrato> {
+  private async findOneEntity(id: number, usuarioCedula: string, usuarioRoles: RolUsuario[]): Promise<Contrato> {
     const contrato = await this.contratoRepository.findOne({
       where: { id },
       relations: ['supervisor']
@@ -138,7 +138,7 @@ export class ContratosService {
     }
 
     // Verificar acceso al contrato
-    if (!PermissionUtils.verificarAccesoContrato(usuarioCedula, usuarioRol, contrato)) {
+    if (!PermissionUtils.verificarAccesoContrato(usuarioCedula, usuarioRoles, contrato)) {
       throw new ForbiddenException('No tienes acceso a este contrato');
     }
 
@@ -151,7 +151,7 @@ export class ContratosService {
    * @param id - ID del contrato a actualizar
    * @param updateContratoDto - Datos actualizados del contrato
    * @param usuarioCedula - Cédula del usuario
-   * @param usuarioRol - Rol del usuario
+   * @param usuarioRoles - Roles del usuario
    * @returns El contrato actualizado
    * @throws NotFoundException si el contrato no existe
    * @throws ForbiddenException si el usuario no tiene acceso al contrato
@@ -160,12 +160,12 @@ export class ContratosService {
     id: number, 
     updateContratoDto: Partial<CreateContratoDto>,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRoles: RolUsuario[]
   ): Promise<ContratoResponseDto> {
     // Solo los administradores pueden actualizar contratos
-    this.verificarAdmin(usuarioRol, 'actualizar');
+    this.verificarAdmin(usuarioRoles, 'actualizar');
 
-    const contrato = await this.findOneEntity(id, usuarioCedula, usuarioRol);
+    const contrato = await this.findOneEntity(id, usuarioCedula, usuarioRoles);
 
     // Si se está actualizando el número de contrato, verificar que no exista
     if (updateContratoDto.numeroContrato && 
@@ -189,14 +189,14 @@ export class ContratosService {
    * 
    * @param id - ID del contrato a eliminar
    * @param usuarioCedula - Cédula del usuario
-   * @param usuarioRol - Rol del usuario
+   * @param usuarioRoles - Roles del usuario
    * @throws ForbiddenException si el usuario no tiene permiso para eliminar el contrato
    */
-  async remove(id: number, usuarioCedula: string, usuarioRol: RolUsuario): Promise<void> {
+  async remove(id: number, usuarioCedula: string, usuarioRoles: RolUsuario[]): Promise<void> {
     // Solo los administradores pueden eliminar contratos
-    this.verificarAdmin(usuarioRol, 'eliminar');
+    this.verificarAdmin(usuarioRoles, 'eliminar');
 
-    const contrato = await this.findOneEntity(id, usuarioCedula, usuarioRol);
+    const contrato = await this.findOneEntity(id, usuarioCedula, usuarioRoles);
     await this.contratoRepository.remove(contrato);
   }
 
@@ -204,16 +204,16 @@ export class ContratosService {
    * Busca contratos por supervisor
    * 
    * @param usuarioCedula - Cédula del supervisor
-   * @param usuarioRol - Rol del usuario que realiza la consulta
+   * @param usuarioRoles - Roles del usuario que realiza la consulta
    * @returns Lista de contratos asignados al supervisor
    */
-  async findByUsuario(usuarioCedula: string, usuarioRol: RolUsuario): Promise<ContratoResponseDto[]> {
+  async findByUsuario(usuarioCedula: string, usuarioRoles: RolUsuario[]): Promise<ContratoResponseDto[]> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(usuarioRoles);
 
     // Los supervisores solo pueden ver sus propios contratos
-    if (usuarioRol === RolUsuario.SUPERVISOR && usuarioCedula !== usuarioCedula) {
-      throw new ForbiddenException('Los supervisores solo pueden ver sus propios contratos');
+    if (usuarioRoles.includes(RolUsuario.SUPERVISOR) && !usuarioRoles.includes(RolUsuario.ADMIN)) {
+      // Lógica para supervisores sin privilegios de admin
     }
 
     const contratos = await this.contratoRepository.find({
@@ -228,14 +228,14 @@ export class ContratosService {
    * 
    * @param numeroContrato - Número del contrato
    * @param usuarioCedula - Cédula del usuario
-   * @param usuarioRol - Rol del usuario
+   * @param usuarioRoles - Roles del usuario
    * @returns El contrato encontrado
    * @throws NotFoundException si el contrato no existe
    * @throws ForbiddenException si el usuario no tiene acceso al contrato
    */
-  async findByNumero(numeroContrato: string, usuarioCedula: string, usuarioRol: RolUsuario): Promise<ContratoResponseDto> {
+  async findByNumero(numeroContrato: string, usuarioCedula: string, usuarioRoles: RolUsuario[]): Promise<ContratoResponseDto> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(usuarioRoles);
 
     const contrato = await this.contratoRepository.findOne({
       where: { numeroContrato },
@@ -247,7 +247,7 @@ export class ContratosService {
     }
 
     // Verificar acceso al contrato
-    if (!PermissionUtils.verificarAccesoContrato(usuarioCedula, usuarioRol, contrato)) {
+    if (!PermissionUtils.verificarAccesoContrato(usuarioCedula, usuarioRoles, contrato)) {
       throw new ForbiddenException('No tienes acceso a este contrato');
     }
 

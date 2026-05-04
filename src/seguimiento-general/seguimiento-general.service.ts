@@ -85,26 +85,26 @@ export class SeguimientoGeneralService {
     const avanceFisicoIndividual = Number(seguimiento.avanceFisico);
     const valorTotal = Number(contrato.valorTotal);
 
-    // Calcular valores acumulados incluyendo este seguimiento
+    // El acumulado se calcula con la consulta (LessThanOrEqual incluye al
+    // propio seguimiento ya persistido). NO pasar `seguimiento` como
+    // parámetro extra: hacerlo lo contaría dos veces y duplicaría el monto.
     const valorEjecutadoAcumulado = await this.calcularValorEjecutadoAcumulado(
       seguimiento.contratoId,
       seguimiento.createdAt,
-      seguimiento
     );
 
     const avanceFisicoAcumulado = await this.calcularAvanceFisicoAcumulado(
       seguimiento.contratoId,
       seguimiento.createdAt,
-      seguimiento
     );
 
     // Calcular porcentajes basados en valores acumulados
     const porcentajeFinanciero = this.calcularPorcentajeFinanciero(valorEjecutadoAcumulado, valorTotal);
     
-    // Para avance físico asumimos que 100% es la meta (se podría parametrizar si se necesita)
-    const porcentajeFisico = avanceFisicoAcumulado; // Ya viene como porcentaje
+    // El avance físico individual será el valor que se muestre (no el acumulado)
+    const porcentajeFisico = avanceFisicoIndividual; // Ahora usa el valor individual
 
-    // Calcular la diferencia entre avance físico y financiero
+    // Calcular la diferencia entre avance físico individual y financiero acumulado
     const diferenciaAvance = Number((porcentajeFisico - porcentajeFinanciero).toFixed(2));
 
     // Calcular el estado del avance
@@ -146,10 +146,11 @@ export class SeguimientoGeneralService {
   async create(
     createSeguimientoGeneralDto: CreateSeguimientoGeneralDto,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<SeguimientoGeneralResponseDto> {
     // Verificar permiso de creación (solo ADMIN)
-    PermissionUtils.verificarPermisoCreacion(usuarioRol);
+    PermissionUtils.verificarPermisoCreacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     // Buscar el contrato y verificar acceso
     const contrato = await this.contratoRepository.findOne({
@@ -163,7 +164,7 @@ export class SeguimientoGeneralService {
     await PermissionUtils.verificarAccesoContratoById(
       createSeguimientoGeneralDto.contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -300,13 +301,14 @@ export class SeguimientoGeneralService {
   async findByContrato(
     contratoId: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<SeguimientoGeneralResponseDto[]> {
     // Verificar acceso al contrato
     await PermissionUtils.verificarAccesoContratoById(
       contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -336,7 +338,8 @@ export class SeguimientoGeneralService {
   async findByNumeroContrato(
     numeroContrato: string,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<SeguimientoGeneralResponseDto[]> {
     // Primero buscamos el contrato por número
     const contrato = await this.contratoRepository.findOne({
@@ -351,7 +354,7 @@ export class SeguimientoGeneralService {
     await PermissionUtils.verificarAccesoContratoById(
       contrato.id,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -382,7 +385,8 @@ export class SeguimientoGeneralService {
   async findOne(
     id: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<SeguimientoGeneralResponseDto> {
     const seguimiento = await this.seguimientoGeneralRepository.findOne({
       where: { id },
@@ -397,7 +401,7 @@ export class SeguimientoGeneralService {
     await PermissionUtils.verificarAccesoContratoById(
       seguimiento.contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 

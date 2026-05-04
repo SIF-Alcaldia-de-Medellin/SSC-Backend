@@ -7,6 +7,7 @@ import { ContratosService } from './contratos.service';
 import { CreateContratoDto } from './dto/create-contrato.dto';
 import { ContratoResponseDto } from './dto/contrato.response.dto';
 import { RolUsuario } from '../usuarios/usuario.entity';
+import { PermissionUtils } from '../auth/utils/permission.utils';
 
 /**
  * Controlador para la gestión de contratos
@@ -33,7 +34,7 @@ export class ContratosController {
   @ApiResponse({ status: 401, description: 'No autorizado' })
   @ApiResponse({ status: 403, description: 'Acceso prohibido' })
   create(@Request() req, @Body() createContratoDto: CreateContratoDto): Promise<ContratoResponseDto> {
-    return this.contratosService.create(createContratoDto, req.user.rol);
+    return this.contratosService.create(createContratoDto, PermissionUtils.resolveEffectiveRoles(req.user));
   }
 
   /**
@@ -49,7 +50,7 @@ export class ContratosController {
   })
   @ApiResponse({ status: 401, description: 'No autorizado' })
   findAll(@Request() req): Promise<ContratoResponseDto[]> {
-    return this.contratosService.findAll(req.user.cedula, req.user.rol);
+    return this.contratosService.findAll(req.user.cedula, PermissionUtils.resolveEffectiveRoles(req.user));
   }
 
   /**
@@ -67,7 +68,7 @@ export class ContratosController {
   @ApiResponse({ status: 403, description: 'Acceso prohibido' })
   @ApiResponse({ status: 404, description: 'Contrato no encontrado' })
   findOne(@Request() req, @Param('id', ParseIntPipe) id: number): Promise<ContratoResponseDto> {
-    return this.contratosService.findOne(id, req.user.cedula, req.user.rol);
+    return this.contratosService.findOne(id, req.user.cedula, PermissionUtils.resolveEffectiveRoles(req.user));
   }
 
   /**
@@ -90,7 +91,7 @@ export class ContratosController {
     @Param('id', ParseIntPipe) id: number,
     @Body() updateContratoDto: Partial<CreateContratoDto>,
   ): Promise<ContratoResponseDto> {
-    return this.contratosService.update(id, updateContratoDto, req.user.cedula, req.user.rol);
+    return this.contratosService.update(id, updateContratoDto, req.user.cedula, PermissionUtils.resolveEffectiveRoles(req.user));
   }
 
   /**
@@ -104,7 +105,7 @@ export class ContratosController {
   @ApiResponse({ status: 403, description: 'Acceso prohibido' })
   @ApiResponse({ status: 404, description: 'Contrato no encontrado' })
   remove(@Request() req, @Param('id', ParseIntPipe) id: number): Promise<void> {
-    return this.contratosService.remove(id, req.user.cedula, req.user.rol);
+    return this.contratosService.remove(id, req.user.cedula, PermissionUtils.resolveEffectiveRoles(req.user));
   }
 
   /**
@@ -122,10 +123,11 @@ export class ContratosController {
   @ApiResponse({ status: 403, description: 'Acceso prohibido - Los supervisores solo pueden ver sus propios contratos' })
   @ApiResponse({ status: 404, description: 'No se encontraron contratos' })
   findByUsuario(@Request() req, @Param('cedula') usuarioCedula: string): Promise<ContratoResponseDto[]> {
-    if (req.user.rol === RolUsuario.SUPERVISOR && req.user.cedula !== usuarioCedula) {
+    const userRoles = PermissionUtils.resolveEffectiveRoles(req.user);
+    if (userRoles.includes(RolUsuario.SUPERVISOR) && !userRoles.includes(RolUsuario.ADMIN) && req.user.cedula !== usuarioCedula) {
       throw new ForbiddenException('Los supervisores solo pueden ver sus propios contratos');
     }
-    return this.contratosService.findByUsuario(usuarioCedula, req.user.rol);
+    return this.contratosService.findByUsuario(usuarioCedula, userRoles);
   }
 
   /**
@@ -143,6 +145,6 @@ export class ContratosController {
   @ApiResponse({ status: 403, description: 'Acceso prohibido' })
   @ApiResponse({ status: 404, description: 'Contrato no encontrado' })
   findByNumero(@Request() req, @Param('numeroContrato') numeroContrato: string): Promise<ContratoResponseDto> {
-    return this.contratosService.findByNumero(numeroContrato, req.user.cedula, req.user.rol);
+    return this.contratosService.findByNumero(numeroContrato, req.user.cedula, PermissionUtils.resolveEffectiveRoles(req.user));
   }
 } 

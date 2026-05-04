@@ -29,10 +29,12 @@ export class SeguimientoActividad {
   actividad: Actividad;
 
   /**
-   * Avance físico de la actividad (cantidad ejecutada)
+   * Avance físico de la actividad (cantidad ejecutada acumulada).
+   * Se almacena como numeric(15,2) para soportar valores absolutos
+   * provenientes del legacy (m², metros lineales, unidades, etc.).
    */
-  @ApiProperty({ description: 'Avance físico de la actividad (cantidad ejecutada)' })
-  @Column('decimal', { name: 'SEG_AVANCE_FISICO', precision: 10, scale: 2 })
+  @ApiProperty({ description: 'Avance físico de la actividad (cantidad ejecutada acumulada)' })
+  @Column('decimal', { name: 'SEG_AVANCE_FISICO', precision: 15, scale: 2 })
   avanceFisico: number;
 
   /**

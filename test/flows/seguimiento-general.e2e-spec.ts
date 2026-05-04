@@ -7,7 +7,8 @@ import * as request from 'supertest';
 import { TestModule } from '../../src/test/test.module';
 import { Usuario, RolUsuario } from '../../src/usuarios/usuario.entity';
 import { E2EUtils } from '../e2e-utils';
-import { ensureSchema } from '../../src/test/test-config';
+import { initializeTestSchema } from '../../src/test/test-config';
+import { UsuariosService } from '../../src/usuarios/usuarios.service';
 
 describe('Flujo: Seguimiento General de Contratos (e2e)', () => {
   let app: INestApplication;
@@ -41,12 +42,13 @@ describe('Flujo: Seguimiento General de Contratos (e2e)', () => {
     usuarioRepository = moduleFixture.get<Repository<Usuario>>(
       getRepositoryToken(Usuario),
     );
+    const usuariosService = moduleFixture.get<UsuariosService>(UsuariosService);
     dataSource = moduleFixture.get<DataSource>(DataSource);
 
-    utils = new E2EUtils(app, jwtService, usuarioRepository);
+    utils = new E2EUtils(app, jwtService, usuarioRepository, usuariosService);
 
     // Inicializar la base de datos usando el script SQL
-    await ensureSchema(dataSource);
+    await initializeTestSchema(dataSource);
   }, 30000);
 
   beforeEach(async () => {

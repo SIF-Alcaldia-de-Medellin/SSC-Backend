@@ -4,45 +4,398 @@ export class InitialMigration1750948040447 implements MigrationInterface {
     name = 'InitialMigration1750948040447'
 
     public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`CREATE TYPE "public"."TBL_USUARIOS_usu_rol_enum" AS ENUM('supervisor', 'admin', 'jefe')`);
-        await queryRunner.query(`CREATE TABLE "TBL_USUARIOS" ("USU_CEDULA" character varying NOT NULL, "USU_EMAIL" character varying NOT NULL, "USU_PASSWORD" character varying NOT NULL, "USU_ROL" "public"."TBL_USUARIOS_usu_rol_enum" NOT NULL DEFAULT 'supervisor', "USU_NOMBRE" character varying NOT NULL, "USU_CREATED_AT" TIMESTAMP NOT NULL DEFAULT now(), "USU_UPDATED_AT" TIMESTAMP NOT NULL DEFAULT now(), CONSTRAINT "UQ_afa3cadb1e822efc2402a94383f" UNIQUE ("USU_EMAIL"), CONSTRAINT "PK_0ce3ff3381a9d331021db4b4cff" PRIMARY KEY ("USU_CEDULA"))`);
-        await queryRunner.query(`CREATE TYPE "public"."TBL_CONTRATOS_con_estado_enum" AS ENUM('activo', 'terminado', 'suspendido', 'liquidado')`);
-        await queryRunner.query(`CREATE TABLE "TBL_CONTRATOS" ("CON_ID" SERIAL NOT NULL, "CON_USU_CEDULA" character varying NOT NULL, "CON_NRO_CONTRATO" integer NOT NULL, "CON_ANO_SUSCRIPCION" smallint NOT NULL, "CON_PROGRAMA" character varying NOT NULL, "CON_TIPO_CONTRATO" character varying NOT NULL, "CON_OBJETO" text NOT NULL, "CON_IDENTIFICADOR_SIMPLE" character varying NOT NULL, "CON_SUPLENTES" character varying, "CON_APOYO" character varying, "CON_ESTADO" "public"."TBL_CONTRATOS_con_estado_enum" NOT NULL DEFAULT 'activo', "CON_CONTRATISTA" character varying NOT NULL, "CON_NRO_PROCESO" character varying NOT NULL, "CON_FECHA_INI" date NOT NULL, "CON_FECHA_TER_INI" date NOT NULL, "CON_FECHA_TER_ACT" date NOT NULL, "CON_VALOR_INI" bigint NOT NULL, "CON_VALOR_TOTAL" bigint NOT NULL, CONSTRAINT "UQ_3e00e478d435eaae1039af197d8" UNIQUE ("CON_NRO_CONTRATO"), CONSTRAINT "PK_53ca5c79ca69366266fa3ae0ab1" PRIMARY KEY ("CON_ID"))`);
-        await queryRunner.query(`CREATE TABLE "TBL_SEGUIMIENTOGENERAL" ("SEG_ID" SERIAL NOT NULL, "SEG_CON_ID" integer NOT NULL, "SEG_AVANCE_FINANCIERO" numeric(5,2) NOT NULL, "SEG_AVANCE_FISICO" numeric(5,2) NOT NULL, "SEG_CREATED_AT" TIMESTAMP NOT NULL DEFAULT now(), "SEG_OBSERVACIONES" text, CONSTRAINT "PK_40806c77a518ed664c43c757a38" PRIMARY KEY ("SEG_ID"))`);
-        await queryRunner.query(`CREATE TABLE "TBL_CUO" ("CUO_ID" SERIAL NOT NULL, "CUO_CON_ID" integer NOT NULL, "CUO_NRO" integer NOT NULL, "CUO_LATITUD" numeric(10,8) NOT NULL, "CUO_LONGITUD" numeric(11,8) NOT NULL, "CUO_COMUNA" character varying(50) NOT NULL, "CUO_BARRIO" character varying(100) NOT NULL, "CUO_DESCRIPCION" text NOT NULL, CONSTRAINT "PK_c7d54950daf98db900c81b591ef" PRIMARY KEY ("CUO_ID"))`);
-        await queryRunner.query(`CREATE TABLE "TBL_ACTIVIDADES" ("ACT_ID" SERIAL NOT NULL, "ACT_CUO_ID" integer NOT NULL, "ACT_ACTIVIDAD" text NOT NULL, "ACT_METAFISICA" numeric(10,2) NOT NULL, "ACT_PROYECTADO_FINANCIERO" numeric(15,2) NOT NULL, "ACT_UNIDADES_AVANCE" character varying(50) NOT NULL, CONSTRAINT "PK_3b4cfcb922d9fa5992d02a48ad8" PRIMARY KEY ("ACT_ID"))`);
-        await queryRunner.query(`CREATE TABLE "TBL_SEGUIMIENTOACTIVIDAD" ("SEG_ID" SERIAL NOT NULL, "SEG_ACT_ID" integer NOT NULL, "SEG_AVANCE_FISICO" numeric(5,2) NOT NULL, "SEG_COSTO_APROXIMADO" numeric(15,2) NOT NULL, "SEG_CREATED_AT" TIMESTAMP NOT NULL DEFAULT now(), "SEG_DESCRIPCION_SEGUIMIENTO" text NOT NULL, "SEG_PROYECCION_ACTIVIDADES" text NOT NULL, CONSTRAINT "PK_e9ddc7c0ed646367d83949abf8d" PRIMARY KEY ("SEG_ID"))`);
-        await queryRunner.query(`CREATE TYPE "public"."TBL_MODIFICACIONES_mod_tipo_enum" AS ENUM('suspension', 'reinicio', 'prorroga', 'otro')`);
-        await queryRunner.query(`CREATE TABLE "TBL_MODIFICACIONES" ("MOD_ID" SERIAL NOT NULL, "MOD_CON_ID" integer NOT NULL, "MOD_TIPO" "public"."TBL_MODIFICACIONES_mod_tipo_enum" NOT NULL DEFAULT 'otro', "MOD_FECHA_INICIO" date NOT NULL, "MOD_FECHA_FINAL" date NOT NULL, "MOD_DURACION" integer NOT NULL, "MOD_CREATED_AT" TIMESTAMP NOT NULL DEFAULT now(), "MOD_OBSERVACIONES" text, CONSTRAINT "PK_99b22ed0da73194d16d260f96ab" PRIMARY KEY ("MOD_ID"))`);
-        await queryRunner.query(`CREATE TABLE "TBL_ADICIONES" ("ADI_ID" SERIAL NOT NULL, "ADI_CON_ID" integer NOT NULL, "ADI_VALOR_ADICION" bigint NOT NULL, "ADI_FECHA" date NOT NULL, "ADI_CREATED_AT" TIMESTAMP NOT NULL DEFAULT now(), "ADI_OBSERVACIONES" text, CONSTRAINT "PK_00e2724eaa18bf0ff1b7aafa65a" PRIMARY KEY ("ADI_ID"))`);
-        await queryRunner.query(`ALTER TABLE "TBL_CONTRATOS" ADD CONSTRAINT "FK_556768500c0187673a12b267829" FOREIGN KEY ("CON_USU_CEDULA") REFERENCES "TBL_USUARIOS"("USU_CEDULA") ON DELETE NO ACTION ON UPDATE NO ACTION`);
-        await queryRunner.query(`ALTER TABLE "TBL_SEGUIMIENTOGENERAL" ADD CONSTRAINT "FK_8bf4270658ba3aac6288c00623c" FOREIGN KEY ("SEG_CON_ID") REFERENCES "TBL_CONTRATOS"("CON_ID") ON DELETE NO ACTION ON UPDATE NO ACTION`);
-        await queryRunner.query(`ALTER TABLE "TBL_CUO" ADD CONSTRAINT "FK_9f904c641bbf160285bf0789fd3" FOREIGN KEY ("CUO_CON_ID") REFERENCES "TBL_CONTRATOS"("CON_ID") ON DELETE NO ACTION ON UPDATE NO ACTION`);
-        await queryRunner.query(`ALTER TABLE "TBL_ACTIVIDADES" ADD CONSTRAINT "FK_bbde5cbbbeba4bbe556336181c1" FOREIGN KEY ("ACT_CUO_ID") REFERENCES "TBL_CUO"("CUO_ID") ON DELETE NO ACTION ON UPDATE NO ACTION`);
-        await queryRunner.query(`ALTER TABLE "TBL_SEGUIMIENTOACTIVIDAD" ADD CONSTRAINT "FK_c8b88c6d6d8ba6d52028bf64938" FOREIGN KEY ("SEG_ACT_ID") REFERENCES "TBL_ACTIVIDADES"("ACT_ID") ON DELETE NO ACTION ON UPDATE NO ACTION`);
-        await queryRunner.query(`ALTER TABLE "TBL_MODIFICACIONES" ADD CONSTRAINT "FK_3423776d1e7603959bba3ce431e" FOREIGN KEY ("MOD_CON_ID") REFERENCES "TBL_CONTRATOS"("CON_ID") ON DELETE NO ACTION ON UPDATE NO ACTION`);
-        await queryRunner.query(`ALTER TABLE "TBL_ADICIONES" ADD CONSTRAINT "FK_00b5820e5dcf556da40c1eb074a" FOREIGN KEY ("ADI_CON_ID") REFERENCES "TBL_CONTRATOS"("CON_ID") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        // Crear esquemas si no existen
+        await queryRunner.query(`CREATE SCHEMA IF NOT EXISTS "SSC"`);
+        await queryRunner.query(`CREATE SCHEMA IF NOT EXISTS "SSC_TEST"`);
+
+        // Verificar el esquema actual y establecer el correcto
+        const initialSchema = await queryRunner.query(`SELECT current_schema() as schema`);
+        const isTestSchema = initialSchema[0]?.schema === 'SSC_TEST';
+        
+        // Establecer el esquema correcto según el contexto
+        const targetSchema = isTestSchema ? 'SSC_TEST' : 'SSC';
+        await queryRunner.query(`SET search_path TO "${targetSchema}"`);
+        
+        // Verificar que el esquema esté correctamente establecido
+        const currentSchema = await queryRunner.query(`SELECT current_schema() as schema`);
+        console.log(`Ejecutando migración en esquema: ${currentSchema[0]?.schema || 'unknown'}`);
+
+        // Solo crear tipos ENUM si no existen
+        try {
+            await queryRunner.query(`
+                DO $$ 
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'USUARIO_ROL' AND typnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema())) THEN
+                        CREATE TYPE "USUARIO_ROL" AS ENUM ('ADMIN', 'SUPERVISOR');
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Tipo USUARIO_ROL ya existe o error creándolo:', error.message);
+        }
+
+        try {
+            await queryRunner.query(`
+                DO $$ 
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'CONTRATO_ESTADO' AND typnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema())) THEN
+                        CREATE TYPE "CONTRATO_ESTADO" AS ENUM ('activo', 'terminado', 'suspendido', 'liquidado');
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Tipo CONTRATO_ESTADO ya existe o error creándolo:', error.message);
+        }
+
+        try {
+            await queryRunner.query(`
+                DO $$ 
+                BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'MODIFICACION_TIPO' AND typnamespace = (SELECT oid FROM pg_namespace WHERE nspname = current_schema())) THEN
+                        CREATE TYPE "MODIFICACION_TIPO" AS ENUM ('SUSPENSION', 'PRORROGA');
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Tipo MODIFICACION_TIPO ya existe o error creándolo:', error.message);
+        }
+
+        // Crear tablas solo si no existen
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_USUARIOS" (
+                "USU_CEDULA" VARCHAR(20) PRIMARY KEY,
+                "USU_NOMBRE" VARCHAR(100) NOT NULL,
+                "USU_EMAIL" VARCHAR(100) UNIQUE NOT NULL,
+                "USU_PASSWORD" VARCHAR(100) NOT NULL,
+                "USU_ROL" "USUARIO_ROL" NOT NULL DEFAULT 'SUPERVISOR',
+                "USU_CREATED_AT" TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        `);
+
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_CONTRATOS" (
+                "CON_ID" SERIAL PRIMARY KEY,
+                "CON_USU_CEDULA" VARCHAR(20) NOT NULL,
+                "CON_NRO_CONTRATO" VARCHAR(20) UNIQUE NOT NULL,
+                "CON_ANO_SUSCRIPCION" SMALLINT NOT NULL,
+                "CON_PROGRAMA" VARCHAR(255) NOT NULL,
+                "CON_TIPO_CONTRATO" VARCHAR(100) NOT NULL,
+                "CON_OBJETO" TEXT NOT NULL,
+                "CON_IDENTIFICADOR_SIMPLE" VARCHAR(100) NOT NULL,
+                "CON_SUPLENTES" VARCHAR(255),
+                "CON_APOYO" VARCHAR(255),
+                "CON_ESTADO" "CONTRATO_ESTADO" DEFAULT 'activo',
+                "CON_CONTRATISTA" VARCHAR(255) NOT NULL,
+                "CON_NRO_PROCESO" VARCHAR(100) NOT NULL,
+                "CON_FECHA_INI" DATE NOT NULL,
+                "CON_FECHA_TER_INI" DATE NOT NULL,
+                "CON_FECHA_TER_ACT" DATE NOT NULL,
+                "CON_VALOR_INI" BIGINT NOT NULL,
+                "CON_VALOR_TOTAL" BIGINT NOT NULL
+            )
+        `);
+
+        // Agregar foreign key solo si no existe
+        try {
+            await queryRunner.query(`
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.table_constraints 
+                        WHERE constraint_name = 'FK_CONTRATOS_USUARIO' 
+                        AND table_name = 'TBL_CONTRATOS'
+                        AND table_schema = current_schema()
+                    ) THEN
+                        ALTER TABLE "TBL_CONTRATOS" 
+                        ADD CONSTRAINT "FK_CONTRATOS_USUARIO" 
+                        FOREIGN KEY ("CON_USU_CEDULA") 
+                        REFERENCES "TBL_USUARIOS"("USU_CEDULA");
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Foreign key TBL_CONTRATOS ya existe:', error.message);
+        }
+
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_CUO" (
+                "CUO_ID" SERIAL PRIMARY KEY,
+                "CUO_CON_ID" INTEGER NOT NULL,
+                "CUO_NRO" VARCHAR(20) NOT NULL,
+                "CUO_LATITUD" DECIMAL(10,8) NOT NULL,
+                "CUO_LONGITUD" DECIMAL(11,8) NOT NULL,
+                "CUO_COMUNA" VARCHAR(50) NOT NULL,
+                "CUO_BARRIO" VARCHAR(100) NOT NULL,
+                "CUO_DESCRIPCION" TEXT NOT NULL
+            )
+        `);
+
+        try {
+            await queryRunner.query(`
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.table_constraints 
+                        WHERE constraint_name = 'FK_CUO_CONTRATO'
+                        AND table_name = 'TBL_CUO'
+                        AND table_schema = current_schema()
+                    ) THEN
+                        ALTER TABLE "TBL_CUO" 
+                        ADD CONSTRAINT "FK_CUO_CONTRATO" 
+                        FOREIGN KEY ("CUO_CON_ID") 
+                        REFERENCES "TBL_CONTRATOS"("CON_ID");
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Foreign key TBL_CUO ya existe:', error.message);
+        }
+
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_ACTIVIDADES" (
+                "ACT_ID" SERIAL PRIMARY KEY,
+                "ACT_CUO_ID" INTEGER NOT NULL,
+                "ACT_ACTIVIDAD" VARCHAR NOT NULL,
+                "ACT_METAFISICA" FLOAT NOT NULL,
+                "ACT_PROYECTADO_FINANCIERO" BIGINT NOT NULL,
+                "ACT_UNIDADES_AVANCE" VARCHAR NOT NULL
+            )
+        `);
+
+        try {
+            await queryRunner.query(`
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.table_constraints 
+                        WHERE constraint_name = 'FK_ACTIVIDADES_CUO'
+                        AND table_name = 'TBL_ACTIVIDADES'
+                        AND table_schema = current_schema()
+                    ) THEN
+                        ALTER TABLE "TBL_ACTIVIDADES" 
+                        ADD CONSTRAINT "FK_ACTIVIDADES_CUO" 
+                        FOREIGN KEY ("ACT_CUO_ID") 
+                        REFERENCES "TBL_CUO"("CUO_ID");
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Foreign key TBL_ACTIVIDADES ya existe:', error.message);
+        }
+
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_SEGUIMIENTOGENERAL" (
+                "SEG_ID" SERIAL PRIMARY KEY,
+                "SEG_CON_ID" INTEGER NOT NULL,
+                "SEG_AVANCE_FINANCIERO" DECIMAL(15,2) NOT NULL,
+                "SEG_AVANCE_FISICO" DECIMAL(5,2) NOT NULL,
+                "SEG_CREATED_AT" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                "SEG_OBSERVACIONES" TEXT
+            )
+        `);
+
+        try {
+            await queryRunner.query(`
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.table_constraints 
+                        WHERE constraint_name = 'FK_SEGUIMIENTO_CONTRATO'
+                        AND table_name = 'TBL_SEGUIMIENTOGENERAL'
+                        AND table_schema = current_schema()
+                    ) THEN
+                        ALTER TABLE "TBL_SEGUIMIENTOGENERAL" 
+                        ADD CONSTRAINT "FK_SEGUIMIENTO_CONTRATO" 
+                        FOREIGN KEY ("SEG_CON_ID") 
+                        REFERENCES "TBL_CONTRATOS"("CON_ID");
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Foreign key TBL_SEGUIMIENTOGENERAL ya existe:', error.message);
+        }
+
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_SEGUIMIENTOACTIVIDAD" (
+                "SEG_ID" SERIAL PRIMARY KEY,
+                "SEG_ACT_ID" INTEGER NOT NULL,
+                "SEG_AVANCE_FISICO" DECIMAL(5,2) NOT NULL,
+                "SEG_COSTO_APROXIMADO" DECIMAL(15,2) NOT NULL,
+                "SEG_CREATED_AT" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                "SEG_DESCRIPCION_SEGUIMIENTO" TEXT NOT NULL,
+                "SEG_PROYECCION_ACTIVIDADES" TEXT NOT NULL
+            )
+        `);
+
+        try {
+            await queryRunner.query(`
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.table_constraints 
+                        WHERE constraint_name = 'FK_SEGUIMIENTO_ACTIVIDAD'
+                        AND table_name = 'TBL_SEGUIMIENTOACTIVIDAD'
+                        AND table_schema = current_schema()
+                    ) THEN
+                        ALTER TABLE "TBL_SEGUIMIENTOACTIVIDAD" 
+                        ADD CONSTRAINT "FK_SEGUIMIENTO_ACTIVIDAD" 
+                        FOREIGN KEY ("SEG_ACT_ID") 
+                        REFERENCES "TBL_ACTIVIDADES"("ACT_ID");
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Foreign key TBL_SEGUIMIENTOACTIVIDAD ya existe:', error.message);
+        }
+
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_MODIFICACIONES" (
+                "MOD_ID" SERIAL PRIMARY KEY,
+                "MOD_CON_ID" INTEGER NOT NULL,
+                "MOD_TIPO" "MODIFICACION_TIPO" NOT NULL,
+                "MOD_FECHA_INICIAL" DATE NOT NULL,
+                "MOD_FECHA_FINAL" DATE NOT NULL,
+                "MOD_DURACION" INTEGER NOT NULL,
+                "MOD_CREATED_AT" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                "MOD_OBSERVACIONES" TEXT
+            )
+        `);
+
+        try {
+            await queryRunner.query(`
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.table_constraints 
+                        WHERE constraint_name = 'FK_MODIFICACIONES_CONTRATO'
+                        AND table_name = 'TBL_MODIFICACIONES'
+                        AND table_schema = current_schema()
+                    ) THEN
+                        ALTER TABLE "TBL_MODIFICACIONES" 
+                        ADD CONSTRAINT "FK_MODIFICACIONES_CONTRATO" 
+                        FOREIGN KEY ("MOD_CON_ID") 
+                        REFERENCES "TBL_CONTRATOS"("CON_ID");
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Foreign key TBL_MODIFICACIONES ya existe:', error.message);
+        }
+
+        await queryRunner.query(`
+            CREATE TABLE IF NOT EXISTS "TBL_ADICIONES" (
+                "ADI_ID" SERIAL PRIMARY KEY,
+                "ADI_CON_ID" INTEGER NOT NULL,
+                "ADI_VALOR_ADICION" BIGINT NOT NULL,
+                "ADI_FECHA" DATE NOT NULL,
+                "ADI_CREATED_AT" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                "ADI_OBSERVACIONES" TEXT
+            )
+        `);
+
+        try {
+            await queryRunner.query(`
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM information_schema.table_constraints 
+                        WHERE constraint_name = 'FK_ADICIONES_CONTRATO'
+                        AND table_name = 'TBL_ADICIONES'
+                        AND table_schema = current_schema()
+                    ) THEN
+                        ALTER TABLE "TBL_ADICIONES" 
+                        ADD CONSTRAINT "FK_ADICIONES_CONTRATO" 
+                        FOREIGN KEY ("ADI_CON_ID") 
+                        REFERENCES "TBL_CONTRATOS"("CON_ID");
+                    END IF;
+                END $$;
+            `);
+        } catch (error) {
+            console.log('Foreign key TBL_ADICIONES ya existe:', error.message);
+        }
+
+        // Crear índices solo si no existen
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_contratos_supervisor" ON "TBL_CONTRATOS"("CON_USU_CEDULA")`);
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_cuo_contrato" ON "TBL_CUO"("CUO_CON_ID")`);
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_actividades_cuo" ON "TBL_ACTIVIDADES"("ACT_CUO_ID")`);
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_seguimiento_contrato" ON "TBL_SEGUIMIENTOGENERAL"("SEG_CON_ID")`);
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_seguimiento_actividad" ON "TBL_SEGUIMIENTOACTIVIDAD"("SEG_ACT_ID")`);
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_modificaciones_contrato" ON "TBL_MODIFICACIONES"("MOD_CON_ID")`);
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_adiciones_contrato" ON "TBL_ADICIONES"("ADI_CON_ID")`);
+        await queryRunner.query(`CREATE INDEX IF NOT EXISTS "idx_usuarios_rol" ON "TBL_USUARIOS"("USU_ROL")`);
+
+        // Crear vista solo si no existe
+        try {
+            await queryRunner.query(`
+                CREATE OR REPLACE VIEW "VW_USUARIOS_ROLES" AS
+                SELECT 
+                    "USU_CEDULA" as cedula,
+                    "USU_NOMBRE" as nombre,
+                    "USU_EMAIL" as email,
+                    "USU_ROL" as rol,
+                    "USU_CREATED_AT" as fecha_creacion
+                FROM "TBL_USUARIOS"
+                ORDER BY "USU_ROL", "USU_NOMBRE"
+            `);
+        } catch (error) {
+            console.log('Error creando vista:', error.message);
+        }
+
+        // Agregar comentarios solo si estamos en esquema de pruebas
+        if (isTestSchema) {
+            try {
+                await queryRunner.query(`COMMENT ON TABLE "TBL_USUARIOS" IS 'Almacena la información de los usuarios del sistema'`);
+                await queryRunner.query(`COMMENT ON COLUMN "TBL_USUARIOS"."USU_ROL" IS 'Roles disponibles: ADMIN (acceso total), SUPERVISOR (gestión de contratos asignados)'`);
+            } catch (error) {
+                console.log('Error agregando comentarios:', error.message);
+            }
+        }
+
+        console.log('✅ Migración inicial completada');
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`ALTER TABLE "TBL_ADICIONES" DROP CONSTRAINT "FK_00b5820e5dcf556da40c1eb074a"`);
-        await queryRunner.query(`ALTER TABLE "TBL_MODIFICACIONES" DROP CONSTRAINT "FK_3423776d1e7603959bba3ce431e"`);
-        await queryRunner.query(`ALTER TABLE "TBL_SEGUIMIENTOACTIVIDAD" DROP CONSTRAINT "FK_c8b88c6d6d8ba6d52028bf64938"`);
-        await queryRunner.query(`ALTER TABLE "TBL_ACTIVIDADES" DROP CONSTRAINT "FK_bbde5cbbbeba4bbe556336181c1"`);
-        await queryRunner.query(`ALTER TABLE "TBL_CUO" DROP CONSTRAINT "FK_9f904c641bbf160285bf0789fd3"`);
-        await queryRunner.query(`ALTER TABLE "TBL_SEGUIMIENTOGENERAL" DROP CONSTRAINT "FK_8bf4270658ba3aac6288c00623c"`);
-        await queryRunner.query(`ALTER TABLE "TBL_CONTRATOS" DROP CONSTRAINT "FK_556768500c0187673a12b267829"`);
-        await queryRunner.query(`DROP TABLE "TBL_ADICIONES"`);
-        await queryRunner.query(`DROP TABLE "TBL_MODIFICACIONES"`);
-        await queryRunner.query(`DROP TYPE "public"."TBL_MODIFICACIONES_mod_tipo_enum"`);
-        await queryRunner.query(`DROP TABLE "TBL_SEGUIMIENTOACTIVIDAD"`);
-        await queryRunner.query(`DROP TABLE "TBL_ACTIVIDADES"`);
-        await queryRunner.query(`DROP TABLE "TBL_CUO"`);
-        await queryRunner.query(`DROP TABLE "TBL_SEGUIMIENTOGENERAL"`);
-        await queryRunner.query(`DROP TABLE "TBL_CONTRATOS"`);
-        await queryRunner.query(`DROP TYPE "public"."TBL_CONTRATOS_con_estado_enum"`);
-        await queryRunner.query(`DROP TABLE "TBL_USUARIOS"`);
-        await queryRunner.query(`DROP TYPE "public"."TBL_USUARIOS_usu_rol_enum"`);
-    }
+        console.log('⚠️ Ejecutando rollback de migración inicial...');
+        
+        // Verificar el esquema actual y establecer el correcto
+        const initialSchema = await queryRunner.query(`SELECT current_schema() as schema`);
+        const isTestSchema = initialSchema[0]?.schema === 'SSC_TEST';
+        
+        // Establecer el esquema correcto según el contexto
+        const targetSchema = isTestSchema ? 'SSC_TEST' : 'SSC';
+        await queryRunner.query(`SET search_path TO "${targetSchema}"`);
+        
+        if (!isTestSchema) {
+            console.log('🛡️ No ejecutando rollback en esquema de producción');
+            return;
+        }
 
+        // Eliminar vista
+        await queryRunner.query(`DROP VIEW IF EXISTS "VW_USUARIOS_ROLES"`);
+        
+        // Eliminar índices
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_usuarios_rol"`);
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_adiciones_contrato"`);
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_modificaciones_contrato"`);
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_seguimiento_actividad"`);
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_seguimiento_contrato"`);
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_actividades_cuo"`);
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_cuo_contrato"`);
+        await queryRunner.query(`DROP INDEX IF EXISTS "idx_contratos_supervisor"`);
+
+        // Eliminar tablas en orden reverso de dependencias
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_ADICIONES"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_MODIFICACIONES"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_SEGUIMIENTOACTIVIDAD"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_ACTIVIDADES"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_SEGUIMIENTOGENERAL"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_CUO"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_CONTRATOS"`);
+        await queryRunner.query(`DROP TABLE IF EXISTS "TBL_USUARIOS"`);
+
+        // Eliminar tipos ENUM
+        await queryRunner.query(`DROP TYPE IF EXISTS "MODIFICACION_TIPO"`);
+        await queryRunner.query(`DROP TYPE IF EXISTS "CONTRATO_ESTADO"`);
+        await queryRunner.query(`DROP TYPE IF EXISTS "USUARIO_ROL"`);
+    }
 }

@@ -10,7 +10,8 @@ import { PermissionUtils } from '../auth/utils/permission.utils';
 
 interface RequestUser {
   cedula: string;
-  rol: RolUsuario;
+  rol: RolUsuario; // Mantener para compatibilidad
+  roles?: RolUsuario[]; // Nuevos roles múltiples
 }
 
 /**
@@ -47,13 +48,13 @@ export class AdicionesService {
    */
   async create(createAdicionDto: CreateAdicionDto, user: RequestUser): Promise<AdicionResponseDto> {
     // Verificar permiso de creación
-    PermissionUtils.verificarPermisoCreacion(user.rol);
+    PermissionUtils.verificarPermisoCreacion(PermissionUtils.resolveEffectiveRoles(user));
 
     // Verificar acceso al contrato
     await PermissionUtils.verificarAccesoContratoById(
       createAdicionDto.contratoId,
       user.cedula,
-      user.rol,
+      PermissionUtils.resolveEffectiveRoles(user),
       this.contratoRepository
     );
 
@@ -108,7 +109,7 @@ export class AdicionesService {
    */
   async findAll(user: RequestUser): Promise<AdicionResponseDto[]> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(user.rol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles(user));
 
     if (user.rol === RolUsuario.ADMIN) {
       const adiciones = await this.adicionRepository.find({
@@ -133,7 +134,7 @@ export class AdicionesService {
    */
   async findOne(id: number, user: RequestUser): Promise<AdicionResponseDto> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(user.rol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles(user));
 
     const adicion = await this.adicionRepository.findOne({
       where: { id },
@@ -145,7 +146,7 @@ export class AdicionesService {
     }
 
     // Verificar acceso al contrato
-    if (!PermissionUtils.verificarAccesoContrato(user.cedula, user.rol, adicion.contrato)) {
+    if (!PermissionUtils.verificarAccesoContrato(user.cedula, PermissionUtils.resolveEffectiveRoles(user), adicion.contrato)) {
       throw new ForbiddenException('No tiene acceso a esta adición');
     }
 
@@ -157,7 +158,7 @@ export class AdicionesService {
    */
   async update(id: number, updateAdicionDto: Partial<CreateAdicionDto>, user: RequestUser): Promise<AdicionResponseDto> {
     // Verificar permiso de actualización
-    PermissionUtils.verificarPermisoActualizacion(user.rol);
+    PermissionUtils.verificarPermisoActualizacion(PermissionUtils.resolveEffectiveRoles(user));
 
     // Si se está actualizando el valor de la adición, necesitamos una transacción
     if (updateAdicionDto.valorAdicion !== undefined) {
@@ -176,7 +177,7 @@ export class AdicionesService {
         }
 
         // Verificar acceso al contrato
-        if (!PermissionUtils.verificarAccesoContrato(user.cedula, user.rol, adicion.contrato)) {
+        if (!PermissionUtils.verificarAccesoContrato(user.cedula, PermissionUtils.resolveEffectiveRoles(user), adicion.contrato)) {
           throw new ForbiddenException('No tiene acceso a esta adición');
         }
 
@@ -231,7 +232,7 @@ export class AdicionesService {
     }
 
     // Verificar acceso al contrato
-    if (!PermissionUtils.verificarAccesoContrato(user.cedula, user.rol, adicion.contrato)) {
+    if (!PermissionUtils.verificarAccesoContrato(user.cedula, PermissionUtils.resolveEffectiveRoles(user), adicion.contrato)) {
       throw new ForbiddenException('No tiene acceso a esta adición');
     }
 
@@ -295,7 +296,7 @@ export class AdicionesService {
     await PermissionUtils.verificarAccesoContratoById(
       contratoId,
       user.cedula,
-      user.rol,
+      PermissionUtils.resolveEffectiveRoles(user),
       this.contratoRepository
     );
 

@@ -29,7 +29,8 @@ export class ActividadesService {
   private async verificarAccesoCuo(
     cuoId: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<void> {
     const cuo = await this.cuoRepository.findOne({
       where: { id: cuoId },
@@ -43,7 +44,7 @@ export class ActividadesService {
     await PermissionUtils.verificarAccesoContratoById(
       cuo.contrato.id,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
   }
@@ -73,16 +74,18 @@ export class ActividadesService {
   async create(
     createActividadDto: CreateActividadDto,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<ActividadResponseDto> {
     // Verificar permiso de creación
-    PermissionUtils.verificarPermisoCreacion(usuarioRol);
+    PermissionUtils.verificarPermisoCreacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     // Verificar acceso al CUO y su contrato
     await this.verificarAccesoCuo(
       createActividadDto.cuoId,
       usuarioCedula,
-      usuarioRol
+      usuarioRol,
+      usuarioRoles
     );
 
     const actividad = this.actividadRepository.create(createActividadDto);
@@ -103,9 +106,9 @@ export class ActividadesService {
   /**
    * Obtiene todas las actividades según los permisos del usuario
    */
-  async findAll(usuarioCedula: string, usuarioRol: RolUsuario): Promise<ActividadResponseDto[]> {
+  async findAll(usuarioCedula: string, usuarioRol: RolUsuario, usuarioRoles?: RolUsuario[]): Promise<ActividadResponseDto[]> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     if (usuarioRol === RolUsuario.ADMIN) {
       const actividades = await this.actividadRepository.find({
@@ -132,7 +135,8 @@ export class ActividadesService {
   async findOne(
     id: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<ActividadResponseDto> {
     const actividad = await this.actividadRepository.findOne({
       where: { id },
@@ -147,7 +151,7 @@ export class ActividadesService {
     await PermissionUtils.verificarAccesoContratoById(
       actividad.cuo.contrato.id,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -161,10 +165,11 @@ export class ActividadesService {
     id: number,
     updateActividadDto: Partial<CreateActividadDto>,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<ActividadResponseDto> {
     // Verificar permiso de actualización
-    PermissionUtils.verificarPermisoActualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoActualizacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     const actividad = await this.actividadRepository.findOne({
       where: { id },
@@ -179,7 +184,7 @@ export class ActividadesService {
     await PermissionUtils.verificarAccesoContratoById(
       actividad.cuo.contrato.id,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -200,9 +205,9 @@ export class ActividadesService {
   /**
    * Elimina una actividad
    */
-  async remove(id: number, usuarioCedula: string, usuarioRol: RolUsuario): Promise<void> {
+  async remove(id: number, usuarioCedula: string, usuarioRol: RolUsuario, usuarioRoles?: RolUsuario[]): Promise<void> {
     // Verificar permiso de eliminación
-    PermissionUtils.verificarPermisoEliminacion(usuarioRol);
+    PermissionUtils.verificarPermisoEliminacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     const actividad = await this.actividadRepository.findOne({
       where: { id },
@@ -217,7 +222,7 @@ export class ActividadesService {
     await PermissionUtils.verificarAccesoContratoById(
       actividad.cuo.contrato.id,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 

@@ -1,14 +1,16 @@
-import { Entity, Column, PrimaryColumn, CreateDateColumn } from 'typeorm';
+import { Entity, Column, PrimaryColumn, CreateDateColumn, OneToMany } from 'typeorm';
 
 /**
  * Roles disponibles en el sistema
  * 
  * ADMIN: Acceso total al sistema y gestión de usuarios
  * SUPERVISOR: Gestión de contratos y seguimiento de obras
+ * SUPLENTE_SUPERVISOR: Suplencia en supervisión de contratos específicos
  */
 export enum RolUsuario {
   ADMIN = 'ADMIN',
-  SUPERVISOR = 'SUPERVISOR'
+  SUPERVISOR = 'SUPERVISOR',
+  SUPLENTE_SUPERVISOR = 'SUPLENTE_SUPERVISOR'
 }
 
 /**
@@ -93,4 +95,11 @@ export class Usuario {
     type: 'timestamp'
   })
   createdAt: Date;
+
+  /**
+   * Roles asignados al usuario
+   * Relación con la tabla de usuario-roles
+   */
+  @OneToMany('UsuarioRol', 'usuario')
+  usuarioRoles: any[];
 } 

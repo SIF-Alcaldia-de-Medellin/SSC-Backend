@@ -28,7 +28,8 @@ export class SeguimientoActividadService {
   private async verificarAccesoActividad(
     actividadId: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<Actividad> {
     const actividad = await this.actividadRepository.findOne({
       where: { id: actividadId },
@@ -47,7 +48,7 @@ export class SeguimientoActividadService {
     await PermissionUtils.verificarAccesoContratoById(
       actividad.cuo.contrato.id,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -145,17 +146,17 @@ export class SeguimientoActividadService {
 
     const { actividad, ...seguimientoData } = seguimiento;
 
-    // Calcular avances acumulados incluyendo el seguimiento actual
+    // El acumulado se calcula con la consulta (LessThanOrEqual incluye al
+    // propio seguimiento ya persistido). NO pasar `seguimiento` como
+    // parámetro extra: hacerlo lo contaría dos veces y duplicaría los montos.
     const avanceAcumulado = await this.calcularAvanceAcumulado(
-      seguimiento.actividadId, 
+      seguimiento.actividadId,
       seguimiento.createdAt,
-      seguimiento
     );
-    
+
     const costoAcumulado = await this.calcularCostoAcumulado(
-      seguimiento.actividadId, 
+      seguimiento.actividadId,
       seguimiento.createdAt,
-      seguimiento
     );
 
     // Asegurarse de que los valores sean números
@@ -204,37 +205,22 @@ export class SeguimientoActividadService {
   async create(
     createSeguimientoActividadDto: CreateSeguimientoActividadDto,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<SeguimientoActividadResponseDto> {
     // Verificar permiso de creación
-    PermissionUtils.verificarPermisoCreacion(usuarioRol);
+    PermissionUtils.verificarPermisoCreacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     // Verificar acceso a la actividad y obtener sus datos
     const actividad = await this.verificarAccesoActividad(
       createSeguimientoActividadDto.actividadId,
       usuarioCedula,
-      usuarioRol
+      usuarioRol,
+      usuarioRoles
     );
 
-    // Asegurarse de que los valores sean números
-    const nuevoAvance = typeof createSeguimientoActividadDto.avanceFisico === 'string' ? 
-      parseFloat(createSeguimientoActividadDto.avanceFisico) : 
-      Number(createSeguimientoActividadDto.avanceFisico);
-
-    const metaFisica = Number(actividad.metaFisica);
-
-    // Calcular el avance acumulado actual (sin incluir el nuevo seguimiento)
-    const avanceAcumuladoActual = await this.calcularAvanceAcumulado(
-      createSeguimientoActividadDto.actividadId
-    );
-
-    // Validar que el avance físico acumulado no exceda la meta física
-    const nuevoAvanceAcumulado = avanceAcumuladoActual + nuevoAvance;
-    if (nuevoAvanceAcumulado > metaFisica) {
-      throw new ForbiddenException(
-        `El avance físico acumulado (${nuevoAvanceAcumulado.toFixed(2)}) no puede superar la meta física (${metaFisica.toFixed(2)})`
-      );
-    }
+    // Las metas físicas y financieras no siempre estarán presentes,
+    // por lo que no se validará el valor del avance físico contra las metas de la actividad
 
     const seguimiento = this.seguimientoActividadRepository.create(createSeguimientoActividadDto);
     const savedSeguimiento = await this.seguimientoActividadRepository.save(seguimiento);
@@ -261,13 +247,14 @@ export class SeguimientoActividadService {
   async findByActividad(
     actividadId: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<SeguimientoActividadResponseDto[]> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     // Verificar acceso a la actividad
-    await this.verificarAccesoActividad(actividadId, usuarioCedula, usuarioRol);
+    await this.verificarAccesoActividad(actividadId, usuarioCedula, usuarioRol, usuarioRoles);
 
     // Obtenemos los seguimientos con toda la información necesaria
     const seguimientos = await this.seguimientoActividadRepository.find({
@@ -295,10 +282,11 @@ export class SeguimientoActividadService {
   async findOne(
     id: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<SeguimientoActividadResponseDto> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     const seguimiento = await this.seguimientoActividadRepository.findOne({
       where: { id },
@@ -310,7 +298,7 @@ export class SeguimientoActividadService {
     }
 
     // Verificar acceso a la actividad relacionada
-    await this.verificarAccesoActividad(seguimiento.actividadId, usuarioCedula, usuarioRol);
+    await this.verificarAccesoActividad(seguimiento.actividadId, usuarioCedula, usuarioRol, usuarioRoles);
 
     return this.toResponseDto(seguimiento);
   }

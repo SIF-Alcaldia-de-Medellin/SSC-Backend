@@ -4,6 +4,8 @@ import * as request from 'supertest';
 import { RolUsuario } from '../src/usuarios/usuario.entity';
 import { Repository } from 'typeorm';
 import { Usuario } from '../src/usuarios/usuario.entity';
+import { UsuarioRol } from '../src/usuarios/usuario-rol.entity';
+import { UsuariosService } from '../src/usuarios/usuarios.service';
 import * as bcrypt from 'bcrypt';
 
 export class E2EUtils {
@@ -12,7 +14,8 @@ export class E2EUtils {
   constructor(
     private readonly app: INestApplication,
     private readonly jwtService: JwtService,
-    private readonly usuarioRepository: Repository<Usuario>
+    private readonly usuarioRepository: Repository<Usuario>,
+    private readonly usuariosService?: UsuariosService
   ) {}
 
   // Generar cédula única para cada prueba
@@ -49,19 +52,61 @@ export class E2EUtils {
     nombre = 'Test',
     apellido = 'User' // Parámetro mantenido para compatibilidad
   ) {
-    const hashedPassword = await bcrypt.hash(password, 10);
     const email = `${cedula}@test.com`;
     
-    // Crear usuario con los campos correctos de la entidad Usuario
+    // Si tenemos acceso al UsuariosService, usarlo para crear el usuario (incluye roles)
+    if (this.usuariosService) {
+      try {
+        const usuario = await this.usuariosService.create({
+          cedula,
+          password,
+          rol,
+          nombre: `${nombre} ${apellido}`,
+          email
+        });
+
+        console.log('Usuario creado:', {
+          cedula: usuario.cedula,
+          email: usuario.email,
+          rol: usuario.rol,
+          nombre: usuario.nombre,
+          mustChangePassword: usuario.mustChangePassword,
+          lastPasswordChange: usuario.lastPasswordChange,
+          createdAt: usuario.createdAt,
+          password: '[HIDDEN]',
+          originalPassword: password
+        });
+
+        return usuario;
+      } catch (error) {
+        console.error('Error creando usuario con UsuariosService:', error);
+        // Fallback to direct repository creation
+      }
+    }
+
+    // Fallback: crear usuario directamente con el repositorio (método anterior)
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
     const usuario = await this.usuarioRepository.save({
       cedula,
       password: hashedPassword,
       rol,
-      nombre: `${nombre} ${apellido}`, // Combinar nombre y apellido en el campo nombre
+      nombre: `${nombre} ${apellido}`,
       email,
-      mustChangePassword: true // Por defecto debe cambiar contraseña
-      // lastPasswordChange se dejará como undefined/null automáticamente
+      mustChangePassword: true
     });
+
+    // También crear entrada en UsuarioRol para el sistema de múltiples roles
+    try {
+      const usuarioRolRepository = this.usuarioRepository.manager.getRepository(UsuarioRol);
+      await usuarioRolRepository.save({
+        usuarioCedula: usuario.cedula,
+        rol: usuario.rol
+      });
+    } catch (roleError) {
+      console.error('Error creando rol de usuario:', roleError);
+      // No fallar si no se puede crear el rol, el usuario ya fue creado
+    }
 
     console.log('Usuario creado:', {
       cedula: usuario.cedula,

@@ -49,16 +49,17 @@ export class CuoService {
   async create(
     createCuoDto: CreateCuoDto,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<CuoResponseDto> {
     // Verificar permiso de creación
-    PermissionUtils.verificarPermisoCreacion(usuarioRol);
+    PermissionUtils.verificarPermisoCreacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     // Verificar acceso al contrato
     await PermissionUtils.verificarAccesoContratoById(
       createCuoDto.contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -80,9 +81,9 @@ export class CuoService {
   /**
    * Obtiene todos los CUO según los permisos del usuario
    */
-  async findAll(usuarioCedula: string, usuarioRol: RolUsuario): Promise<CuoResponseDto[]> {
+  async findAll(usuarioCedula: string, usuarioRol: RolUsuario, usuarioRoles?: RolUsuario[]): Promise<CuoResponseDto[]> {
     // Verificar permiso de visualización
-    PermissionUtils.verificarPermisoVisualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoVisualizacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     if (usuarioRol === RolUsuario.ADMIN) {
       const cuos = await this.cuoRepository.find({
@@ -109,7 +110,8 @@ export class CuoService {
   async findOne(
     id: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<CuoResponseDto> {
     const cuo = await this.cuoRepository.findOne({
       where: { id },
@@ -124,7 +126,7 @@ export class CuoService {
     await PermissionUtils.verificarAccesoContratoById(
       cuo.contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -138,10 +140,11 @@ export class CuoService {
     id: number,
     updateCuoDto: Partial<CreateCuoDto>,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<CuoResponseDto> {
     // Verificar permiso de actualización
-    PermissionUtils.verificarPermisoActualizacion(usuarioRol);
+    PermissionUtils.verificarPermisoActualizacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     const cuo = await this.cuoRepository.findOne({
       where: { id },
@@ -156,7 +159,7 @@ export class CuoService {
     await PermissionUtils.verificarAccesoContratoById(
       cuo.contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -165,7 +168,7 @@ export class CuoService {
       await PermissionUtils.verificarAccesoContratoById(
         updateCuoDto.contratoId,
         usuarioCedula,
-        usuarioRol,
+        PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
         this.contratoRepository
       );
     }
@@ -178,9 +181,9 @@ export class CuoService {
   /**
    * Elimina un CUO
    */
-  async remove(id: number, usuarioCedula: string, usuarioRol: RolUsuario): Promise<void> {
+  async remove(id: number, usuarioCedula: string, usuarioRol: RolUsuario, usuarioRoles?: RolUsuario[]): Promise<void> {
     // Verificar permiso de eliminación
-    PermissionUtils.verificarPermisoEliminacion(usuarioRol);
+    PermissionUtils.verificarPermisoEliminacion(PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }));
 
     const cuo = await this.cuoRepository.findOne({
       where: { id },
@@ -195,7 +198,7 @@ export class CuoService {
     await PermissionUtils.verificarAccesoContratoById(
       cuo.contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 
@@ -208,13 +211,14 @@ export class CuoService {
   async findByContrato(
     contratoId: number,
     usuarioCedula: string,
-    usuarioRol: RolUsuario
+    usuarioRol: RolUsuario,
+    usuarioRoles?: RolUsuario[]
   ): Promise<CuoResponseDto[]> {
     // Verificar acceso al contrato
     await PermissionUtils.verificarAccesoContratoById(
       contratoId,
       usuarioCedula,
-      usuarioRol,
+      PermissionUtils.resolveEffectiveRoles({ roles: usuarioRoles, rol: usuarioRol }),
       this.contratoRepository
     );
 

@@ -2,7 +2,7 @@
 CREATE SCHEMA IF NOT EXISTS "SSC";
 
 -- Crear tipos ENUM
-CREATE TYPE "SSC"."USUARIO_ROL" AS ENUM ('ADMIN', 'SUPERVISOR');
+CREATE TYPE "SSC"."USUARIO_ROL" AS ENUM ('ADMIN', 'SUPERVISOR', 'SUPLENTE_SUPERVISOR');
 CREATE TYPE "SSC"."CONTRATO_ESTADO" AS ENUM ('activo', 'terminado', 'suspendido', 'liquidado');
 CREATE TYPE "SSC"."MODIFICACION_TIPO" AS ENUM ('SUSPENSION', 'PRORROGA');
 
@@ -103,6 +103,46 @@ CREATE TABLE IF NOT EXISTS "SSC"."TBL_ADICIONES" (
     "ADI_OBSERVACIONES" TEXT
 );
 
+-- Tabla Usuario Roles (múltiples roles por usuario)
+CREATE TABLE IF NOT EXISTS "SSC"."TBL_USUARIO_ROLES" (
+    "URO_USU_CEDULA" VARCHAR(20) NOT NULL,
+    "URO_ROL" "SSC"."USUARIO_ROL" NOT NULL,
+    "URO_CREATED_AT" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Clave primaria compuesta
+    CONSTRAINT "PK_USUARIO_ROLES" PRIMARY KEY ("URO_USU_CEDULA", "URO_ROL"),
+    
+    -- Clave foránea hacia TBL_USUARIOS
+    CONSTRAINT "FK_USUARIO_ROLES_CEDULA" 
+        FOREIGN KEY ("URO_USU_CEDULA") 
+        REFERENCES "SSC"."TBL_USUARIOS"("USU_CEDULA") 
+        ON DELETE CASCADE
+);
+
+-- Tabla Contrato Suplentes (asignación de suplentes a contratos específicos)
+CREATE TABLE IF NOT EXISTS "SSC"."TBL_CONTRATO_SUPLENTES" (
+    "COS_CON_ID" INTEGER NOT NULL,
+    "COS_USU_CEDULA" VARCHAR(20) NOT NULL,
+    "COS_CREATED_AT" TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    "COS_ACTIVO" BOOLEAN DEFAULT TRUE,
+    "COS_OBSERVACIONES" TEXT,
+    
+    -- Clave primaria compuesta
+    CONSTRAINT "PK_CONTRATO_SUPLENTES" PRIMARY KEY ("COS_CON_ID", "COS_USU_CEDULA"),
+    
+    -- Clave foránea hacia TBL_CONTRATOS
+    CONSTRAINT "FK_CONTRATO_SUPLENTES_CONTRATO" 
+        FOREIGN KEY ("COS_CON_ID") 
+        REFERENCES "SSC"."TBL_CONTRATOS"("CON_ID") 
+        ON DELETE CASCADE,
+    
+    -- Clave foránea hacia TBL_USUARIOS
+    CONSTRAINT "FK_CONTRATO_SUPLENTES_USUARIO" 
+        FOREIGN KEY ("COS_USU_CEDULA") 
+        REFERENCES "SSC"."TBL_USUARIOS"("USU_CEDULA") 
+        ON DELETE CASCADE
+);
+
 -- Crear índices para mejorar el rendimiento
 CREATE INDEX IF NOT EXISTS "idx_contratos_supervisor" ON "SSC"."TBL_CONTRATOS"("CON_USU_CEDULA");
 CREATE INDEX IF NOT EXISTS "idx_cuo_contrato" ON "SSC"."TBL_CUO"("CUO_CON_ID");
@@ -112,6 +152,11 @@ CREATE INDEX IF NOT EXISTS "idx_seguimiento_actividad" ON "SSC"."TBL_SEGUIMIENTO
 CREATE INDEX IF NOT EXISTS "idx_modificaciones_contrato" ON "SSC"."TBL_MODIFICACIONES"("MOD_CON_ID");
 CREATE INDEX IF NOT EXISTS "idx_adiciones_contrato" ON "SSC"."TBL_ADICIONES"("ADI_CON_ID");
 CREATE INDEX IF NOT EXISTS "idx_usuarios_rol" ON "SSC"."TBL_USUARIOS"("USU_ROL");
+CREATE INDEX IF NOT EXISTS "idx_usuario_roles_cedula" ON "SSC"."TBL_USUARIO_ROLES"("URO_USU_CEDULA");
+CREATE INDEX IF NOT EXISTS "idx_usuario_roles_rol" ON "SSC"."TBL_USUARIO_ROLES"("URO_ROL");
+CREATE INDEX IF NOT EXISTS "idx_contrato_suplentes_contrato" ON "SSC"."TBL_CONTRATO_SUPLENTES"("COS_CON_ID");
+CREATE INDEX IF NOT EXISTS "idx_contrato_suplentes_usuario" ON "SSC"."TBL_CONTRATO_SUPLENTES"("COS_USU_CEDULA");
+CREATE INDEX IF NOT EXISTS "idx_contrato_suplentes_activo" ON "SSC"."TBL_CONTRATO_SUPLENTES"("COS_ACTIVO");
 
 -- Crear vista para auditoría de roles
 CREATE OR REPLACE VIEW "SSC"."VW_USUARIOS_ROLES" AS
@@ -126,4 +171,17 @@ ORDER BY "USU_ROL", "USU_NOMBRE";
 
 -- Agregar comentarios a las tablas y columnas principales
 COMMENT ON TABLE "SSC"."TBL_USUARIOS" IS 'Almacena la información de los usuarios del sistema';
-COMMENT ON COLUMN "SSC"."TBL_USUARIOS"."USU_ROL" IS 'Roles disponibles: ADMIN (acceso total), SUPERVISOR (gestión de contratos asignados)'; 
+COMMENT ON COLUMN "SSC"."TBL_USUARIOS"."USU_ROL" IS 'Roles disponibles: ADMIN (acceso total), SUPERVISOR (gestión de contratos asignados), SUPLENTE_SUPERVISOR (puede ser asignado como suplente)';
+
+-- Comentarios para nuevas tablas de múltiples roles
+COMMENT ON TABLE "SSC"."TBL_USUARIO_ROLES" IS 'Permite asignación múltiple de roles por usuario. Un usuario puede tener varios roles simultáneamente.';
+COMMENT ON COLUMN "SSC"."TBL_USUARIO_ROLES"."URO_USU_CEDULA" IS 'Cédula del usuario (FK hacia TBL_USUARIOS)';
+COMMENT ON COLUMN "SSC"."TBL_USUARIO_ROLES"."URO_ROL" IS 'Rol asignado al usuario (ADMIN, SUPERVISOR, SUPLENTE_SUPERVISOR)';
+COMMENT ON COLUMN "SSC"."TBL_USUARIO_ROLES"."URO_CREATED_AT" IS 'Fecha de asignación del rol al usuario';
+
+COMMENT ON TABLE "SSC"."TBL_CONTRATO_SUPLENTES" IS 'Asigna usuarios con rol SUPLENTE_SUPERVISOR a contratos específicos';
+COMMENT ON COLUMN "SSC"."TBL_CONTRATO_SUPLENTES"."COS_CON_ID" IS 'ID del contrato (FK hacia TBL_CONTRATOS)';
+COMMENT ON COLUMN "SSC"."TBL_CONTRATO_SUPLENTES"."COS_USU_CEDULA" IS 'Cédula del usuario suplente (FK hacia TBL_USUARIOS)';
+COMMENT ON COLUMN "SSC"."TBL_CONTRATO_SUPLENTES"."COS_CREATED_AT" IS 'Fecha de asignación del suplente al contrato';
+COMMENT ON COLUMN "SSC"."TBL_CONTRATO_SUPLENTES"."COS_ACTIVO" IS 'Indica si la asignación del suplente está activa';
+COMMENT ON COLUMN "SSC"."TBL_CONTRATO_SUPLENTES"."COS_OBSERVACIONES" IS 'Observaciones sobre la asignación del suplente'; 

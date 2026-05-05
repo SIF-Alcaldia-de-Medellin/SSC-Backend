@@ -5,6 +5,7 @@ import * as bcrypt from 'bcrypt';
 
 import { Usuario } from './usuario.entity';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { UsuarioRolService } from './usuario-rol.service';
 
 /**
  * Servicio para la gestión de usuarios
@@ -14,6 +15,7 @@ export class UsuariosService {
   constructor(
     @InjectRepository(Usuario)
     private readonly usuarioRepository: Repository<Usuario>,
+    private readonly usuarioRolService: UsuarioRolService,
   ) {}
 
   /**
@@ -48,6 +50,9 @@ export class UsuariosService {
         ...createUsuarioDto,
         password: hashedPassword
       });
+
+      // Crear entrada en la tabla UsuarioRol para el sistema de múltiples roles
+      await this.usuarioRolService.asignarRol(usuario.cedula, usuario.rol);
 
       // Retornar el usuario sin la contraseña
       const { password, ...result } = usuario;
